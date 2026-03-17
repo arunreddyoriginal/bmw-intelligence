@@ -45,7 +45,7 @@ export default function Page() {
   const [kpis, setKpis]               = useState(DEFAULT_KPIS)
   const [errorMsg, setErrorMsg]       = useState(null)
 
-  /* ── CSV upload state ─────────────────────────────────────── */
+/* ── CSV upload state ─────────────────────────────────────── */
   const [uploadState, setUploadState]       = useState('idle')
   const [uploadedDataset, setUploadedDataset] = useState(null)
   const [recordCount, setRecordCount]       = useState('10,781')
@@ -213,6 +213,32 @@ function handleKeyDown(e) {
     }
   }
 
+async function handleResetToBMW() {
+  setMessages(prev => [...prev, {
+    role: 'ai',
+    text: 'Resetting to BMW dataset...',
+  }])
+  try {
+    const res = await fetch('/api/reset', {
+      method: 'POST',
+    })
+    const data = await res.json()
+    setUploadedDataset(null)
+    setRecordCount('10,781')
+    setKpis(DEFAULT_KPIS)
+    setChartGroups([])
+    setMessages(prev => [...prev, {
+      role: 'ai',
+      text: `✓ ${data.message} Ready to query BMW data.`,
+    }])
+  } catch (err) {
+    setMessages(prev => [...prev, {
+      role: 'ai',
+      text: `Reset failed: ${err.message}`,
+      isError: true,
+    }])
+  }
+}
   /* ── Render ───────────────────────────────────────────────── */
   return (
     <div style={{
@@ -308,7 +334,26 @@ function handleKeyDown(e) {
           >
             {isDark ? '☀' : '☾'}
           </button>
-
+{/* Reset to BMW button — only show when custom CSV is loaded */}
+{uploadedDataset && (
+  <button
+    onClick={handleResetToBMW}
+    style={{
+      background: 'transparent',
+      border: '1px solid rgba(245,158,11,0.3)',
+      color: '#F59E0B',
+      fontFamily: 'Inter, sans-serif',
+      fontSize: '10px', fontWeight: 600,
+      borderRadius: '8px', padding: '4px 14px',
+      cursor: 'pointer', height: '30px',
+      whiteSpace: 'nowrap',
+    }}
+    onMouseEnter={e => e.currentTarget.style.background = 'rgba(245,158,11,0.1)'}
+    onMouseLeave={e => e.currentTarget.style.background = 'transparent'}
+  >
+    ↺ Reset to BMW
+  </button>
+)}	
           {/* Upload CSV */}
           <label style={{
             background: 'var(--accent-dim)',
